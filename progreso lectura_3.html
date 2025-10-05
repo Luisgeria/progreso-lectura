@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="app-title-display">Seguimiento de Lectura</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <style>
+        :root {
+            /* Colores Verdes */
+            --primary-color: #388E3C; /* Verde Oscuro/Bosque para acentos importantes */
+            --secondary-color: #FFC107; /* Amarillo para botones de acción (mantener contraste) */
+            --background-color: #F1F8E9; /* Fondo verde muy claro */
+            --card-color: #FFFFFF;
+            --font-color: #212121;
+            --header-color: #1B5E20; /* Verde muy oscuro para encabezado */
+            --shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --border-radius: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            /* Fuente Clara y Moderna */
+            font-family: 'Verdana', 'Arial', sans-serif; 
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--font-color); 
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Encabezado --- */
+        header {
+            width: 100%;
+            max-width: 1200px;
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 25px;
+            background: var(--header-color); 
+            box-shadow: var(--shadow);
+            border-radius: var(--border-radius);
+            color: white; 
+        }
+
+        #school-info {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        #school-logo {
+            max-height: 60px;
+            max-width: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--secondary-color); 
+        }
+
+        #app-title {
+            font-size: 2.5em;
+            color: white; 
+            font-weight: 700;
+        }
+
+        #class-name-display {
+            font-size: 1.2em;
+            font-style: italic;
+            color: #C8E6C9; 
+        }
+
+        #config-button {
+            padding: 10px 25px;
+            background-color: var(--secondary-color); 
+            color: var(--font-color); 
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        #config-button:hover {
+            background-color: #FFB300;
+            transform: translateY(-2px);
+        }
+
+        /* --- Contenedor Principal --- */
+        main {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        /* --- Panel de Registro (Alumnos) --- */
+        #registro-panel {
+            background-color: var(--card-color);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        #registro-panel h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid #E0E0E0;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        #student-select, #book-title, #book-author, #book-date, #register-book-button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        #register-book-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        #register-book-button:hover {
+            background-color: var(--header-color);
+        }
+
+        /* --- Panel de Gráfico --- */
+        #chart-panel {
+            background-color: var(--card-color);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            border-right: 5px solid var(--primary-color);
+        }
+
+        #chart-panel h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid #E0E0E0;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        #book-chart-container {
+            position: relative;
+            height: 400px; 
+            width: 100%;
+        }
+
+        /* --- Contenedor de Libros Leídos (Historial) --- */
+        #history-panel {
+            background-color: var(--card-color);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--primary-color);
+        }
+        
+        #history-panel h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid #E0E0E0;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        #reading-history {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        
+        .book-card {
+            padding: 15px;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            background-color: #DCEDC8; 
+            position: relative;
+        }
+        
+        .book-card strong { color: var(--header-color); }
+        .book-card p { margin: 5px 0; font-size: 0.9em; }
+        
+        .delete-book-button {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #D32F2F;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.8em;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+
+        /* --- Modal (Estilo Pizarra) --- */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.8); padding-top: 20px;
+        }
+
+        .modal-content {
+            background-color: var(--card-color); margin: 5% auto; padding: 30px;
+            border-radius: 10px; width: 90%; max-width: 700px; 
+            max-height: 90vh; 
+            overflow-y: auto; 
+            box-shadow: var(--shadow);
+            position: relative; color: var(--font-color);
+        }
+
+        input[type="text"], input[type="file"], input[type="password"], select {
+            width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ced4da;
+            border-radius: 4px; background-color: #f8f9fa; color: var(--font-color);
+            box-sizing: border-box;
+        }
+
+        .modal-content label { color: var(--font-color); display: block; margin-bottom: 5px; font-weight: bold;}
+        
+        button.modal-button {
+            background-color: var(--primary-color); color: white; border: none; padding: 12px;
+            border-radius: 4px; cursor: pointer; width: 100%; margin-bottom: 15px;
+            font-weight: bold; transition: background-color 0.3s;
+        }
+        button.modal-button:hover { background-color: var(--header-color); }
+
+        .config-section {
+            border-bottom: 1px solid #e9ecef; padding-bottom: 15px; margin-bottom: 15px;
+        }
+        
+        .student-config-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px dotted #e9ecef; color: var(--font-color);
+        }
+
+        .delete-student-button {
+            background-color: #F44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* --- Footer --- */
+        footer {
+            margin-top: 25px;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 0.9em;
+            color: var(--primary-color); 
+            border-top: 1px solid #C8E6C9;
+            width: 100%;
+            max-width: 1200px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div id="school-info">
+            <img id="school-logo" src="" alt="Logotipo del Centro" style="display:none;">
+            <div>
+                <h1 id="app-title">Seguimiento de Lectura</h1>
+                <div id="class-name-display"></div>
+            </div>
+        </div>
+        <button id="config-button">Configuración (Profesor)</button>
+    </header>
+
+    <main>
+        <section id="registro-panel">
+            <h2>Registrar Nuevo Libro Leído</h2>
+            <label for="student-select">Alumno:</label>
+            <select id="student-select">
+                <option value="">-- Selecciona un alumno --</option>
+            </select>
+            
+            <label for="book-title">Título del Libro:</label>
+            <input type="text" id="book-title" placeholder="Ej: El Quijote de la Mancha">
+            
+            <label for="book-author">Autor:</label>
+            <input type="text" id="book-author" placeholder="Ej: Miguel de Cervantes">
+            
+            <label for="book-date">Fecha de Finalización:</label>
+            <input type="date" id="book-date" value="">
+            
+            <button id="register-book-button">Registrar Lectura</button>
+        </section>
+
+        <section id="chart-panel">
+            <h2>Libros Leídos por Alumno</h2>
+            <div id="book-chart-container">
+                <canvas id="bookChart"></canvas>
+            </div>
+        </section>
+        
+        <section id="history-panel">
+            <h2>Historial Completo de Lecturas</h2>
+            <div id="reading-history">
+                </div>
+        </section>
+    </main>
+
+    <div id="access-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="access-close" style="float:right; cursor:pointer; font-size:1.5em; color:#212121;">&times;</span>
+            <h2>Acceso a Configuración</h2>
+            <p style="color:var(--font-color);">Introduce la contraseña para acceder:</p>
+            <input type="password" id="password-input" placeholder="Contraseña de profesor">
+            <button class="modal-button" id="login-button">Acceder</button>
+            <p id="login-error" style="color:#F44336; text-align:center;"></p>
+        </div>
+    </div>
+
+    <div id="config-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="config-close" style="float:right; cursor:pointer; font-size:1.5em; color:#212121;">&times;</span>
+            <h2>Configuración del Profesor</h2>
+
+            <div class="config-section">
+                <h3>Información del Centro y Clase</h3>
+                <label for="school-name">Nombre del Centro:</label>
+                <input type="text" id="school-name" placeholder="Ej: CEIP Giner de los Ríos">
+                
+                <label for="class-name">Nombre de la Clase:</label>
+                <input type="text" id="class-name" placeholder="Ej: 4ºB / Los Exploradores">
+                
+                <label for="logo-file">Cargar Logotipo (Archivo de imagen):</label>
+                <input type="file" id="logo-file" accept="image/*">
+
+                <button class="modal-button" id="save-config-button">Guardar Configuración General</button>
+            </div>
+
+            <div class="config-section">
+                <h3>Gestión de Contraseña</h3>
+                <label for="new-password">Nueva Contraseña:</label>
+                <input type="password" id="new-password" placeholder="Mínimo 6 caracteres">
+                <button class="modal-button" id="change-password-button">Cambiar Contraseña</button>
+            </div>
+
+            <div class="config-section">
+                <h3>Añadir y Gestionar Alumnos</h3>
+                <input type="text" id="new-student-name" placeholder="Nombre completo del alumno">
+                <button class="modal-button" id="add-student-button">Añadir Alumno</button>
+                <div id="current-students">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Aplicación elaborada por Luis Ángel González Ortega - Seguimiento de Lectura - Utilización libre para uso educativo</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Elementos DOM ---
+            const configButton = document.getElementById('config-button');
+            const accessModal = document.getElementById('access-modal');
+            const configModal = document.getElementById('config-modal');
+            const passwordInput = document.getElementById('password-input');
+            const loginButton = document.getElementById('login-button');
+            const loginError = document.getElementById('login-error');
+            const schoolNameInput = document.getElementById('school-name');
+            const classNameInput = document.getElementById('class-name');
+            const logoFileInput = document.getElementById('logo-file');
+            const saveConfigButton = document.getElementById('save-config-button');
+            const addStudentButton = document.getElementById('add-student-button');
+            const newStudentNameInput = document.getElementById('new-student-name');
+            const currentStudentsContainer = document.getElementById('current-students');
+            const newPasswordInput = document.getElementById('new-password');
+            const changePasswordButton = document.getElementById('change-password-button');
+            const appTitleDisplay = document.getElementById('app-title');
+            const classNameDisplay = document.getElementById('class-name-display');
+            const schoolLogo = document.getElementById('school-logo');
+            const studentSelect = document.getElementById('student-select');
+            const bookTitleInput = document.getElementById('book-title');
+            const bookAuthorInput = document.getElementById('book-author');
+            const bookDateInput = document.getElementById('book-date');
+            const registerBookButton = document.getElementById('register-book-button');
+            const readingHistoryContainer = document.getElementById('reading-history');
+
+            // --- Estado Global y Persistencia ---
+            let students = JSON.parse(localStorage.getItem('readingStudents')) || [];
+            let books = JSON.parse(localStorage.getItem('readingBooks')) || [];
+            let config = JSON.parse(localStorage.getItem('readingAppConfig')) || {
+                schoolName: 'Seguimiento de Lectura',
+                className: 'Clase',
+                logoData: null 
+            };
+            let currentPassword = localStorage.getItem('teacherPasswordReading') || '123456';
+            
+            let chartInstance = null; 
+
+            // Colores VIBRANTES para el gráfico (mezcla de colores no solo verdes)
+            const vibrantColors = [
+                '#E57373', // Rojo claro
+                '#64B5F6', // Azul claro
+                '#FFB74D', // Naranja claro
+                '#81C784', // Verde pastel
+                '#BA68C8', // Morado claro
+                '#4DB6AC', // Cian
+                '#FF8A65', // Coral
+                '#A1887F', // Marrón
+                '#DCE775', // Lima
+                '#F06292'  // Rosa
+            ];
+            
+            // Inicializar la fecha con el día actual por defecto
+            bookDateInput.value = new Date().toISOString().slice(0, 10);
+
+            // --- Utilidades ---
+            function getRandomVibrantColor(index) {
+                // Selecciona un color de la lista de forma cíclica
+                return vibrantColors[index % vibrantColors.length];
+            }
+
+
+            // --- Funciones de Persistencia ---
+
+            function saveStudents() {
+                localStorage.setItem('readingStudents', JSON.stringify(students));
+                renderStudentSelect();
+                updateChart();
+            }
+
+            function saveBooks() {
+                localStorage.setItem('readingBooks', JSON.stringify(books));
+                renderHistory();
+                updateChart();
+            }
+
+            function saveConfigToStorage() {
+                localStorage.setItem('readingAppConfig', JSON.stringify(config));
+            }
+            
+            // --- Funciones de Configuración y UI General ---
+
+            function loadConfig() {
+                schoolNameInput.value = config.schoolName;
+                classNameInput.value = config.className;
+
+                appTitleDisplay.textContent = config.schoolName || 'Seguimiento de Lectura';
+                classNameDisplay.textContent = config.className || '';
+                document.getElementById('app-title-display').textContent = config.schoolName || 'Seguimiento de Lectura';
+                
+                if (config.logoData) {
+                    schoolLogo.src = config.logoData;
+                    schoolLogo.style.display = 'block';
+                } else {
+                    schoolLogo.style.display = 'none';
+                }
+            }
+            
+            // --- Gestión de Alumnos ---
+
+            function renderStudentSelect() {
+                studentSelect.innerHTML = '<option value="">-- Selecciona un alumno --</option>';
+                students.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+                    const option = document.createElement('option');
+                    option.value = student.name;
+                    option.textContent = student.name;
+                    studentSelect.appendChild(option);
+                });
+            }
+
+            function renderConfigStudents() {
+                currentStudentsContainer.innerHTML = '<h3 style="color:var(--font-color);">Alumnos Actuales:</h3>';
+                
+                students.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+                    const item = document.createElement('div');
+                    item.className = 'student-config-item';
+                    item.innerHTML = `
+                        <span style="color:var(--font-color);">${student.name}</span>
+                        <button class="delete-student-button" data-name="${student.name}">Eliminar</button>
+                    `;
+                    currentStudentsContainer.appendChild(item);
+                });
+
+                document.querySelectorAll('.delete-student-button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const nameToDelete = e.target.dataset.name;
+                        
+                        books = books.filter(book => book.studentName !== nameToDelete);
+
+                        students = students.filter(s => s.name !== nameToDelete);
+                        saveStudents();
+                        saveBooks(); 
+                        renderConfigStudents(); 
+                    });
+                });
+            }
+
+            addStudentButton.addEventListener('click', () => {
+                const name = newStudentNameInput.value.trim();
+                if (name && !students.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+                    // Asigna un color único al nuevo alumno
+                    const newColor = getRandomVibrantColor(students.length);
+                    students.push({ name: name, color: newColor });
+                    
+                    newStudentNameInput.value = '';
+                    saveStudents();
+                    renderConfigStudents(); 
+                } else if (name) {
+                    alert('El alumno ya existe o el nombre es inválido.');
+                }
+            });
+
+            // --- Registro de Lecturas ---
+
+            registerBookButton.addEventListener('click', () => {
+                const studentName = studentSelect.value;
+                const title = bookTitleInput.value.trim();
+                const author = bookAuthorInput.value.trim();
+                const date = bookDateInput.value;
+
+                if (!studentName || !title || !author || !date) {
+                    alert('Por favor, completa todos los campos.');
+                    return;
+                }
+
+                const newBook = {
+                    id: Date.now(),
+                    studentName,
+                    title,
+                    author,
+                    date: new Date(date).toLocaleDateString('es-ES')
+                };
+
+                books.push(newBook);
+                saveBooks();
+
+                bookTitleInput.value = '';
+                bookAuthorInput.value = '';
+                studentSelect.value = '';
+                bookDateInput.value = new Date().toISOString().slice(0, 10);
+
+                alert(`¡Libro "${title}" registrado para ${studentName}!`);
+            });
+
+            // --- Historial de Lecturas (Renderizado) ---
+            
+            function renderHistory() {
+                readingHistoryContainer.innerHTML = '';
+                
+                if (books.length === 0) {
+                    readingHistoryContainer.innerHTML = '<p style="text-align:center; color:#757575;">Aún no hay libros registrados.</p>';
+                    return;
+                }
+                
+                // Ordenar por fecha (más reciente primero)
+                const sortedBooks = [...books].sort((a, b) => {
+                    // Convertir la fecha "DD/MM/YYYY" a un formato comparable (YYYY-MM-DD)
+                    const dateA = a.date.split('/').reverse().join('-');
+                    const dateB = b.date.split('/').reverse().join('-');
+                    return new Date(dateB) - new Date(dateA);
+                });
+
+                sortedBooks.forEach(book => {
+                    const card = document.createElement('div');
+                    card.className = 'book-card';
+                    card.dataset.id = book.id;
+                    card.innerHTML = `
+                        <button class="delete-book-button" data-id="${book.id}">x</button>
+                        <p><strong>Alumno:</strong> ${book.studentName}</p>
+                        <p><strong>Título:</strong> ${book.title}</p>
+                        <p><strong>Autor:</strong> ${book.author}</p>
+                        <p><strong>Fecha:</strong> ${book.date}</p>
+                    `;
+                    readingHistoryContainer.appendChild(card);
+                });
+                
+                document.querySelectorAll('.delete-book-button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const idToDelete = parseInt(e.target.dataset.id);
+                        books = books.filter(b => b.id !== idToDelete);
+                        saveBooks();
+                    });
+                });
+            }
+
+
+            // --- Gráfico de Barras ---
+
+            function updateChart() {
+                const readCounts = {};
+                // Asegurar que todos los alumnos tienen un color asignado
+                students = students.map((s, index) => ({
+                    ...s,
+                    color: s.color || getRandomVibrantColor(index)
+                }));
+                
+                students.forEach(s => readCounts[s.name] = 0);
+                
+                books.forEach(book => {
+                    if (readCounts.hasOwnProperty(book.studentName)) {
+                        readCounts[book.studentName]++;
+                    }
+                });
+                
+                const labels = students.map(s => s.name);
+                const dataPoints = labels.map(name => readCounts[name]);
+                // Asignar el color guardado de cada alumno
+                const backgroundColors = labels.map(name => 
+                    students.find(s => s.name === name)?.color || '#CCCCCC'
+                );
+                
+                if (chartInstance) {
+                    chartInstance.data.labels = labels;
+                    chartInstance.data.datasets[0].data = dataPoints;
+                    chartInstance.data.datasets[0].backgroundColor = backgroundColors;
+                    chartInstance.update();
+                } else {
+                    const ctx = document.getElementById('bookChart').getContext('2d');
+                    chartInstance = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Libros Leídos',
+                                data: dataPoints,
+                                backgroundColor: backgroundColors,
+                                borderColor: '#1B5E20', 
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                title: {
+                                    display: true,
+                                    text: 'Total de Libros Leídos por Alumno'
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    precision: 0,
+                                    ticks: {
+                                        stepSize: 1 
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Nº de Libros'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+                // Guardamos la lista de alumnos actualizada (con los colores)
+                saveStudents();
+            }
+
+
+            // --- Lógica del Modal y Acceso ---
+
+            configButton.addEventListener('click', () => {
+                loginError.textContent = '';
+                passwordInput.value = '';
+                accessModal.style.display = 'block';
+            });
+            
+            document.getElementById('access-close').addEventListener('click', () => { accessModal.style.display = 'none'; });
+            document.getElementById('config-close').addEventListener('click', () => { configModal.style.display = 'none'; });
+
+            loginButton.addEventListener('click', () => {
+                if (passwordInput.value === currentPassword) {
+                    accessModal.style.display = 'none';
+                    
+                    renderConfigStudents(); 
+                    configModal.style.display = 'block';
+                } else {
+                    loginError.textContent = 'Contraseña incorrecta.';
+                }
+            });
+            
+            // Handlers de Configuración (Guardar, Cambiar Contraseña, Logo)
+            saveConfigButton.addEventListener('click', () => {
+                config.schoolName = schoolNameInput.value.trim();
+                config.className = classNameInput.value.trim();
+                saveConfigToStorage();
+                loadConfig(); 
+                alert('Configuración guardada correctamente.');
+            });
+
+            changePasswordButton.addEventListener('click', () => {
+                const newPass = newPasswordInput.value;
+                if (newPass.length >= 6) {
+                    currentPassword = newPass;
+                    localStorage.setItem('teacherPasswordReading', currentPassword);
+                    newPasswordInput.value = '';
+                    alert('Contraseña actualizada correctamente.');
+                } else {
+                    alert('La nueva contraseña debe tener al menos 6 caracteres.');
+                }
+            });
+            
+            logoFileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        config.logoData = event.target.result;
+                        saveConfigToStorage(); 
+                        loadConfig(); 
+                    };
+                    reader.readAsDataURL(file); 
+                }
+            });
+
+
+            // --- INICIALIZACIÓN ---
+            loadConfig(); 
+            renderStudentSelect(); 
+            renderHistory();
+            updateChart(); 
+        });
+    </script>
+</body>
+</html>
